@@ -25,6 +25,7 @@ export default function Navbar() {
         { name: t.common.about, href: "/why-de1" },
         { name: t.common.tracks, href: "/tracks" },
         { name: t.common.teachers, href: "/teachers" },
+        // { name: "Gift", href: "/invite" }, // Secret Link (Uncomment to view)
     ];
 
     const toggleLanguage = (lang: Language) => {

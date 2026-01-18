@@ -1,7 +1,7 @@
 "use client";
 import React, { useCallback } from 'react';
 import useSWR, { mutate } from 'swr';
-import { Users, BookOpen, Clock, TrendingUp, Calendar, Check, X, Printer, Download, Plus, Eye } from 'lucide-react';
+import { Users, BookOpen, Clock, TrendingUp, Calendar, Check, X, Printer, Download, Plus, Eye, MessageCircle } from 'lucide-react';
 
 // Stabilized SWR Configuration & Fetcher (Persistent references prevent loops)
 const swrConfig = {
@@ -428,12 +428,40 @@ export default function AdminDashboard() {
     }, [newBooking]);
 
 
+    // Handler for sending promo code via WhatsApp
+    const handleSendPromo = useCallback((booking: any) => {
+        if (!booking.phone) return;
+
+        // Generate Code: DE1-{ID} (Fixed/Deterministic)
+        const promoCode = `DE1-${booking.id}`;
+
+        // Format Phone (Assuming Egyptian numbers starts with 01...)
+        let phone = booking.phone.replace(/\D/g, ''); // Remove non-digits
+        if (phone.startsWith('01')) {
+            phone = '2' + phone;
+        }
+
+        const message = `مرحباً ${booking.name} 👋
+        
+لك (برومو كود) خاص بيك: *${promoCode}* 🎁
+
+استخدمه عشان تدعو أصحابك للأكاديمية.. 
+أي حد هيسجل من خلالك هياخد خصم 10%، وأنت كمان ليك مكافأة! 🚀
+
+رابط الدعوة:
+https://de1-academy.vercel.app/teachers`;
+
+        const url = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+        window.open(url, '_blank');
+    }, []);
+
+
     return (
         <div className="space-y-8">
             <header className="flex justify-between items-center">
                 <div>
-                    <h2 className="text-3xl font-bold text-white mb-2">مرحباً بك 👋</h2>
-                    <p className="text-gray-400">نظرة عامة على أداء الأكاديمية</p>
+                    <h2 className="text-3xl font-extrabold text-white mb-2">مرحباً بك 👋</h2>
+                    <p className="text-gray-300 font-medium">نظرة عامة على أداء الأكاديمية</p>
                 </div>
                 <div className="text-left" dir="ltr">
                     <p className="text-white font-mono text-sm">{currentDate}</p>
@@ -448,8 +476,8 @@ export default function AdminDashboard() {
                         <Users size={24} />
                     </div>
                     <div>
-                        <h3 className="text-2xl font-bold text-white">{teacherCount}</h3>
-                        <p className="text-gray-400 text-sm">عدد المعلمين</p>
+                        <h3 className="text-2xl font-extrabold text-white">{teacherCount}</h3>
+                        <p className="text-gray-300 font-bold text-sm">عدد المعلمين</p>
                     </div>
                 </div>
 
@@ -460,8 +488,8 @@ export default function AdminDashboard() {
                             <BookOpen size={24} />
                         </div>
                         <div>
-                            <h3 className="text-2xl font-bold text-white">{bookingStats.confirmed}</h3>
-                            <p className="text-gray-400 text-sm">حجوزات مؤكدة</p>
+                            <h3 className="text-2xl font-extrabold text-white">{bookingStats.confirmed}</h3>
+                            <p className="text-gray-300 font-bold text-sm">حجوزات مؤكدة</p>
                         </div>
                     </div>
 
@@ -472,8 +500,8 @@ export default function AdminDashboard() {
                             <Clock size={24} />
                         </div>
                         <div>
-                            <h3 className="text-2xl font-bold text-white">{bookingStats.pending}</h3>
-                            <p className="text-gray-400 text-sm">قيد الانتظار</p>
+                            <h3 className="text-2xl font-extrabold text-white">{bookingStats.pending}</h3>
+                            <p className="text-gray-300 font-bold text-sm">قيد الانتظار</p>
                         </div>
                     </div>
 
@@ -484,8 +512,8 @@ export default function AdminDashboard() {
                             <TrendingUp size={24} className="rotate-180" />
                         </div>
                         <div>
-                            <h3 className="text-2xl font-bold text-white">{bookingStats.cancelled}</h3>
-                            <p className="text-gray-400 text-sm">حجوزات ملغية</p>
+                            <h3 className="text-2xl font-extrabold text-white">{bookingStats.cancelled}</h3>
+                            <p className="text-gray-300 font-bold text-sm">حجوزات ملغية</p>
                         </div>
                     </div>
                 </div>
@@ -505,7 +533,7 @@ export default function AdminDashboard() {
                             title="إضافة حجز جديد"
                         >
                             <Plus size={18} />
-                            <span className="text-sm font-medium">حجز جديد</span>
+                            <span className="text-sm font-bold">حجز جديد</span>
                         </button>
                         <button
                             onClick={handleExportToExcel}
@@ -513,7 +541,7 @@ export default function AdminDashboard() {
                             title="تصدير إلى Excel"
                         >
                             <Download size={18} />
-                            <span className="text-sm font-medium">تصدير Excel</span>
+                            <span className="text-sm font-bold">تصدير Excel</span>
                         </button>
                     </div>
                 </div>
@@ -524,31 +552,35 @@ export default function AdminDashboard() {
                         <table className="w-full text-right" dir="rtl">
                             <thead>
                                 <tr className="border-b border-white/10">
-                                    <th className="pb-3 text-gray-400 font-medium text-sm">اسم الطالب</th>
-                                    <th className="pb-3 text-gray-400 font-medium text-sm">المعلم</th>
-                                    <th className="pb-3 text-gray-400 font-medium text-sm">التاريخ</th>
-                                    <th className="pb-3 text-gray-400 font-medium text-sm">الوقت</th>
-                                    <th className="pb-3 text-gray-400 font-medium text-sm">الحالة</th>
-                                    <th className="pb-3 text-gray-400 font-medium text-sm">الديبوزت</th>
-                                    <th className="pb-3 text-gray-400 font-medium text-sm">السبب/الملاحظات</th>
-                                    <th className="pb-3 text-gray-400 font-medium text-sm text-center">الإجراءات</th>
+                                    <th className="pb-3 px-6 text-gray-300 font-bold text-sm whitespace-nowrap text-right">اسم الطالب</th>
+                                    <th className="pb-3 px-6 text-gray-300 font-bold text-sm whitespace-nowrap text-right">المعلم</th>
+                                    <th className="pb-3 px-6 text-gray-300 font-bold text-sm whitespace-nowrap text-right">التاريخ</th>
+                                    <th className="pb-3 px-6 text-gray-300 font-bold text-sm whitespace-nowrap text-right">الوقت</th>
+                                    <th className="pb-3 px-6 text-gray-300 font-bold text-sm whitespace-nowrap text-right">كود الخصم</th>
+                                    <th className="pb-3 px-6 text-gray-300 font-bold text-sm whitespace-nowrap text-center">الحالة</th>
+                                    <th className="pb-3 px-6 text-gray-300 font-bold text-sm whitespace-nowrap text-center">الديبوزت</th>
+                                    <th className="pb-3 px-6 text-gray-300 font-bold text-sm whitespace-nowrap text-right">السبب/الملاحظات</th>
+                                    <th className="pb-3 px-6 text-gray-300 font-bold text-sm whitespace-nowrap text-center">الإجراءات</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {bookings.map((booking: any) => (
                                     <tr key={booking.id} className="border-b border-white/5 hover:bg-white/5 transition-colors">
-                                        <td className="py-4 text-white">
-                                            <div>{booking.name}</div>
-                                            <div className="text-xs text-gray-500">{booking.phone}</div>
+                                        <td className="py-4 px-6 text-white whitespace-nowrap">
+                                            <div className="font-bold text-white">{booking.name}</div>
+                                            <div className="text-xs text-gray-400 font-bold">{booking.phone}</div>
                                         </td>
-                                        <td className="py-4 text-gray-300">{booking.teacherName || booking.teacher || 'غير محدد'}</td>
-                                        <td className="py-4 text-gray-300">
+                                        <td className="py-4 px-6 text-gray-200 font-semibold whitespace-nowrap">{booking.teacherName || booking.teacher || 'غير محدد'}</td>
+                                        <td className="py-4 px-6 text-gray-300 whitespace-nowrap" dir="ltr">
                                             {booking.submittedAt ? new Date(booking.submittedAt).toLocaleDateString() : '-'}
                                         </td>
-                                        <td className="py-4 text-gray-300">
+                                        <td className="py-4 px-6 text-gray-300 whitespace-nowrap" dir="ltr">
                                             {booking.submittedAt ? new Date(booking.submittedAt).toLocaleTimeString() : '-'}
                                         </td>
-                                        <td className="py-4">
+                                        <td className="py-4 px-6 text-gold font-mono font-bold text-sm whitespace-nowrap">
+                                            DE1-{booking.id}
+                                        </td>
+                                        <td className="py-4 px-6 text-center whitespace-nowrap">
                                             <span className={`px-3 py-1 rounded-full text-xs font-medium ${booking.status === 'مؤكد'
                                                 ? 'bg-green-500/10 text-green-400 border border-green-500/20'
                                                 : booking.status === 'ملغي'
@@ -558,14 +590,14 @@ export default function AdminDashboard() {
                                                 {booking.status}
                                             </span>
                                         </td>
-                                        <td className="py-4 text-gray-300">
+                                        <td className="py-4 px-6 text-gray-300 text-center whitespace-nowrap">
                                             {booking.deposit ? (
                                                 <span className="text-green-400 font-medium">{booking.deposit} جنيه</span>
                                             ) : (
                                                 <span className="text-gray-500">-</span>
                                             )}
                                         </td>
-                                        <td className="py-4">
+                                        <td className="py-4 px-6 whitespace-nowrap">
                                             {(booking.cancellationReason || booking.pendingReason || booking.notes) ? (
                                                 <span className="text-xs text-gray-400 max-w-[200px] block truncate"
                                                     title={booking.cancellationReason || booking.pendingReason || booking.notes}>
@@ -575,7 +607,7 @@ export default function AdminDashboard() {
                                                 <span className="text-gray-500">-</span>
                                             )}
                                         </td>
-                                        <td className="py-4">
+                                        <td className="py-4 px-6">
                                             <div className="flex items-center justify-center gap-2">
                                                 {booking.status === 'قيد الانتظار' && (
                                                     <>
@@ -610,6 +642,14 @@ export default function AdminDashboard() {
                                                     title="طباعة الحجز"
                                                 >
                                                     <Printer size={18} />
+                                                </button>
+                                                {/* WhatsApp Promo Button */}
+                                                <button
+                                                    onClick={() => handleSendPromo(booking)}
+                                                    className="p-2 bg-green-500/10 text-green-400 rounded-lg hover:bg-green-500/20 transition-colors"
+                                                    title="إرسال برومو كود"
+                                                >
+                                                    <MessageCircle size={18} />
                                                 </button>
                                             </div>
                                         </td>

@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import Navbar from "../../components/Navbar";
 import Footer from "../../components/Footer";
 import FloatingSocials from "../../components/FloatingSocials";
-import { Star, Clock, Award, CheckCircle, User, Phone, Calendar } from 'lucide-react';
+import { Star, Clock, Award, CheckCircle, User, Phone, Calendar, Ticket, Loader2 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useLanguage } from '../../context/LanguageContext';
 import Image from 'next/image';
@@ -78,9 +78,13 @@ export default function BookingClient({ teacher }: { teacher: any }) {
         timeline: '',
         days: [] as string[],
         times: [] as string[],
-        source: ''
+
+        source: '',
+        friendName: '',
+        friendPromo: ''
     });
     const [submitted, setSubmitted] = useState(false);
+    const [promoStatus, setPromoStatus] = useState<'idle' | 'validating' | 'valid' | 'invalid'>('idle');
 
     // Helper to get localized content
     const getContent = (content: any) => {
@@ -104,13 +108,15 @@ export default function BookingClient({ teacher }: { teacher: any }) {
         e.preventDefault();
 
         // Validation
-        if (!formData.name.trim()) {
-            alert(language === 'ar' ? 'من فضلك أدخل اسمك' : 'Please enter your name');
+        const nameRegex = /^[\u0600-\u06FFa-zA-Z\s]{3,50}$/;
+        if (!nameRegex.test(formData.name.trim())) {
+            alert(language === 'ar' ? 'من فضلك أدخل اسماً صحيحاً (3 أحرف على الأقل، حروف فقط)' : 'Please enter a valid name (min 3 chars, letters only)');
             return;
         }
 
-        if (!formData.phone.trim() || formData.phone.length < 10) {
-            alert(language === 'ar' ? 'من فضلك أدخل رقم هاتف صحيح (10 أرقام على الأقل)' : 'Please enter a valid phone number (at least 10 digits)');
+        const phoneRegex = /^01[0125][0-9]{8}$/;
+        if (!phoneRegex.test(formData.phone)) {
+            alert(language === 'ar' ? 'من فضلك أدخل رقم هاتف مصري صحيح (مثال: 010xxxxxxxxx)' : 'Please enter a valid Egyptian phone number (e.g., 010xxxxxxxxx)');
             return;
         }
 
@@ -144,6 +150,38 @@ export default function BookingClient({ teacher }: { teacher: any }) {
             return;
         }
 
+        if (formData.source === 'friend') {
+            if (!formData.friendName?.trim()) {
+                alert(language === 'ar' ? 'من فضلك أدخل اسم صديقك' : 'Please enter friend\'s name');
+                return;
+            }
+            if (!formData.friendPromo?.trim()) {
+                alert(language === 'ar' ? 'من فضلك أدخل البرومو كود' : 'Please enter promo code');
+                return;
+            }
+
+            // Verify Promo Code
+            try {
+                const verifyRes = await fetch('/api/verify-promo', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ code: formData.friendPromo.trim() })
+                });
+
+                if (!verifyRes.ok) {
+                    const errorData = await verifyRes.json();
+                    alert(language === 'ar' ? 'البرومو كود غير صحيح، يرجى التأكد منه' : 'Invalid Promo Code, please check again');
+                    return;
+                }
+            } catch (err) {
+                console.error('Validation check failed', err);
+                // Optional: Allow to proceed if server error or block? 
+                // Basic safer approach: alert error
+                alert(language === 'ar' ? 'حدث خطأ أثناء التحقق من الكود' : 'Error verifying code');
+                return;
+            }
+        }
+
         // Use Arabic name for admin dashboard consistency
         const teacherNameForBooking = teacher.name?.ar || getContent(teacher.name);
 
@@ -171,40 +209,75 @@ export default function BookingClient({ teacher }: { teacher: any }) {
                 if (res.ok) {
                     const booking = await res.json();
                     bookingId = booking.id;
+
+                    // Only send WhatsApp and show success if DB save succeeded
+                    // 2. Send WhatsApp notification
+                    const whatsappMessage = encodeURIComponent(
+                        `🎓 *حجز جديد - DE1 Academy*\n\n` +
+                        `👤 *الاسم:* ${formData.name}\n` +
+                        `📱 *الهاتف:* ${formData.phone}\n` +
+                        `👨‍🏫 *المعلم:* ${teacherNameForBooking}\n` +
+                        `🎯 *الهدف:* ${formData.goal}\n` +
+                        `📊 *المستوى:* ${formData.level}\n` +
+                        `⏰ *الإطار الزمني:* ${formData.timeline}\n` +
+                        `📅 *الأيام:* ${formData.days.join(', ')}\n` +
+                        `🕐 *الأوقات:* ${formData.times.join(', ')}\n` +
+                        `📢 *المصدر:* ${formData.source}\n` +
+                        (formData.source === 'friend' ? `🎟️ *كود الصديق:* ${formData.friendPromo} ${promoStatus === 'valid' ? '(✅ خصم 10%)' : ''}\n👤 *اسم الصديق:* ${formData.friendName}\n` : '') +
+                        `🆔 *رقم الحجز:* ${bookingId}\n\n` +
+                        `_تم الإرسال من موقع DE1 Academy_`
+                    );
+
+                    // Open WhatsApp
+                    const whatsappNumber = '201551582735';
+                    window.open(`https://wa.me/${whatsappNumber}?text=${whatsappMessage}`, '_blank');
+
+                    // 3. Show success UI
+                    setSubmitted(true);
+
                 } else {
-                    console.error('Failed to save booking to DB');
+                    const error = await res.json();
+                    if (res.status === 409 || error.error === 'duplicate_phone') {
+                        alert(language === 'ar' ? 'هذا الرقم مسجل لدينا بالفعل!' : 'This phone number is already registered!');
+                    } else {
+                        console.error('Failed to save booking to DB');
+                        alert(language === 'ar' ? 'حدث خطأ أثناء الحجز، يرجى المحاولة مرة أخرى' : 'Error booking, please try again');
+                    }
                 }
+
             } catch (apiError) {
                 console.error('API Error:', apiError);
+                // Handle network errors explicitly if needed
+                alert(language === 'ar' ? 'فشل الاتصال، تأكد من الإنترنت' : 'Connection failed');
             }
 
-            // 2. Send WhatsApp notification (Always happens)
-            const whatsappMessage = encodeURIComponent(
-                `🎓 *حجز جديد - DE1 Academy*\n\n` +
-                `👤 *الاسم:* ${formData.name}\n` +
-                `📱 *الهاتف:* ${formData.phone}\n` +
-                `👨‍🏫 *المعلم:* ${teacherNameForBooking}\n` +
-                `🎯 *الهدف:* ${formData.goal}\n` +
-                `📊 *المستوى:* ${formData.level}\n` +
-                `⏰ *الإطار الزمني:* ${formData.timeline}\n` +
-                `📅 *الأيام:* ${formData.days.join(', ')}\n` +
-                `🕐 *الأوقات:* ${formData.times.join(', ')}\n` +
-                `📢 *المصدر:* ${formData.source}\n` +
-                `🆔 *رقم الحجز:* ${bookingId}\n\n` +
-                `_تم الإرسال من موقع DE1 Academy_`
-            );
-
-            // Open WhatsApp
-            const whatsappNumber = '201551582735';
-            window.open(`https://wa.me/${whatsappNumber}?text=${whatsappMessage}`, '_blank');
-
-            // 3. Show success UI
-            setSubmitted(true);
-
         } catch (err) {
-            console.error('Unexpected error:', err);
-            // Even on unexpected error, try to show success if possible or alert
             setSubmitted(true);
+        }
+    };
+
+    const handleVerifyPromo = async () => {
+        if (!formData.friendPromo?.trim()) {
+            setPromoStatus('idle');
+            return;
+        }
+
+        setPromoStatus('validating');
+        try {
+            const verifyRes = await fetch('/api/verify-promo', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ code: formData.friendPromo.trim() })
+            });
+
+            if (verifyRes.ok) {
+                setPromoStatus('valid');
+            } else {
+                setPromoStatus('invalid');
+            }
+        } catch (error) {
+            console.error('Promo check failed', error);
+            setPromoStatus('invalid'); // Assume invalid on error for safety
         }
     };
 
@@ -470,6 +543,73 @@ export default function BookingClient({ teacher }: { teacher: any }) {
                                         <option value="other" className="bg-gray-900">{t.booking.sources.other}</option>
                                     </select>
                                 </div>
+
+                                {/* Friend Referral Additional Fields */}
+                                {formData.source === 'friend' && (
+                                    <motion.div
+                                        initial={{ opacity: 0, height: 0 }}
+                                        animate={{ opacity: 1, height: 'auto' }}
+                                        className="space-y-4 pt-2"
+                                    >
+                                        <div>
+                                            <label className="block text-sm font-extrabold text-white mb-2">{t.booking.friendPromo}</label>
+                                            <div className="relative">
+                                                <Ticket className={`absolute ${dir === 'rtl' ? 'right-4' : 'left-4'} top-1/2 -translate-y-1/2 text-gold w-5 h-5 pointer-events-none`} />
+                                                <input
+                                                    type="text"
+                                                    required
+                                                    value={formData.friendPromo}
+                                                    onChange={(e) => {
+                                                        setFormData({ ...formData, friendPromo: e.target.value });
+                                                        if (promoStatus !== 'idle') setPromoStatus('idle'); // Reset status on edit
+                                                    }}
+                                                    onBlur={handleVerifyPromo}
+                                                    className={`w-full bg-gold/10 border ${promoStatus === 'invalid' ? 'border-red-500' : promoStatus === 'valid' ? 'border-green-500' : 'border-gold'} rounded-xl py-3 ${dir === 'rtl' ? 'pr-12 pl-4' : 'pl-12 pr-4'} text-white font-bold focus:outline-none focus:ring-1 focus:ring-gold transition-all placeholder:text-gray-500`}
+                                                    placeholder="DE1-XXX-XXXX"
+                                                />
+                                                {/* Verification Status Icon/Loader */}
+                                                <div className={`absolute ${dir === 'rtl' ? 'left-4' : 'right-4'} top-1/2 -translate-y-1/2 pointer-events-none`}>
+                                                    {promoStatus === 'validating' && <Loader2 className="w-5 h-5 text-gold animate-spin" />}
+                                                    {promoStatus === 'valid' && <CheckCircle className="w-5 h-5 text-green-500" />}
+                                                    {promoStatus === 'invalid' && <span className="text-red-500 font-bold text-xs">✕</span>}
+                                                </div>
+                                            </div>
+                                            {/* Status Message */}
+                                            {promoStatus === 'valid' && (
+                                                <motion.div
+                                                    initial={{ opacity: 0, y: -10 }}
+                                                    animate={{ opacity: 1, y: 0 }}
+                                                    className="text-green-400 text-sm font-bold flex items-center gap-2 mt-1"
+                                                >
+                                                    <span>🎉 {language === 'ar' ? 'كود صحيح! تم تفعيل خصم 10%' : 'Valid Code! 10% Discount Applied'}</span>
+                                                </motion.div>
+                                            )}
+                                            {promoStatus === 'invalid' && (
+                                                <motion.div
+                                                    initial={{ opacity: 0, y: -10 }}
+                                                    animate={{ opacity: 1, y: 0 }}
+                                                    className="text-red-400 text-sm font-bold mt-1"
+                                                >
+                                                    {language === 'ar' ? 'البرومو كود غير صحيح' : 'Invalid Promo Code'}
+                                                </motion.div>
+                                            )}
+                                        </div>
+                                        <div>
+                                            <label className="block text-sm font-extrabold text-white mb-2">{t.booking.friendName}</label>
+                                            <div className="relative">
+                                                <User className={`absolute ${dir === 'rtl' ? 'right-4' : 'left-4'} top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5 pointer-events-none`} />
+                                                <input
+                                                    type="text"
+                                                    required
+                                                    value={formData.friendName}
+                                                    onChange={(e) => setFormData({ ...formData, friendName: e.target.value })}
+                                                    className={`w-full bg-black/20 border border-white/10 rounded-xl py-3 ${dir === 'rtl' ? 'pr-12 pl-4' : 'pl-12 pr-4'} text-white font-bold focus:outline-none focus:border-gold/50 transition-all placeholder:text-gray-600`}
+                                                    placeholder={t.booking.friendName}
+                                                />
+                                            </div>
+                                        </div>
+                                    </motion.div>
+                                )}
 
                                 <button
                                     type="submit"

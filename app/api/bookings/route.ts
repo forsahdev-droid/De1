@@ -101,8 +101,15 @@ export async function POST(request: Request) {
     }
 
     const {
-        name, phone, teacherId, teacherName, goal, level, timeline, days, times, source, teacher
+        name, phone, teacherId, teacherName, goal, level, timeline, days, times, source, teacher,
+        friendPromo, friendName
     } = body;
+
+    // Enhance source if it's a friend referral
+    let finalSource = source || 'Website';
+    if (source === 'friend' && friendPromo) {
+        finalSource = `friend (Promo: ${friendPromo}${friendName ? ` - Name: ${friendName}` : ''})`;
+    }
 
     console.log('Received booking for details:', { name, teacherName });
 
@@ -110,6 +117,12 @@ export async function POST(request: Request) {
         // In development, save to JSON
         if (process.env.NODE_ENV === 'development') {
             const bookings = getBookingsFromJSON();
+
+            // Check for duplicates (Phone)
+            if (bookings.some((b: any) => b.phone === phone)) {
+                return NextResponse.json({ error: 'duplicate_phone' }, { status: 409 });
+            }
+
             const newBooking = {
                 id: Date.now(),
                 name,
@@ -121,7 +134,8 @@ export async function POST(request: Request) {
                 timeline,
                 days: days || [],
                 times: times || [],
-                source: source || 'Website',
+
+                source: finalSource,
                 status: 'قيد الانتظار',
                 submittedAt: new Date().toISOString()
             };
@@ -136,6 +150,15 @@ export async function POST(request: Request) {
         // In production, save to Prisma
         const prisma = (await import('@/lib/prisma')).default;
 
+        // Check for duplicates (Phone)
+        const existingBooking = await prisma.booking.findFirst({
+            where: { phone: phone }
+        });
+
+        if (existingBooking) {
+            return NextResponse.json({ error: 'duplicate_phone' }, { status: 409 });
+        }
+
         let newBooking;
         try {
             newBooking = await prisma.booking.create({
@@ -149,7 +172,8 @@ export async function POST(request: Request) {
                     timeline,
                     days: JSON.stringify(days || []),
                     times: JSON.stringify(times || []),
-                    source: source || 'Website',
+
+                    source: finalSource,
                     status: 'قيد الانتظار'
                 }
             });
@@ -168,7 +192,8 @@ export async function POST(request: Request) {
                 timeline,
                 days: days || [],
                 times: times || [],
-                source: source || 'Website',
+
+                source: finalSource,
                 status: 'قيد الانتظار (Mock)',
                 submittedAt: new Date().toISOString()
             };
@@ -191,7 +216,8 @@ export async function POST(request: Request) {
             timeline: body.timeline,
             days: body.days || [],
             times: body.times || [],
-            source: body.source || 'Website',
+
+            source: finalSource,
             status: 'قيد الانتظار (Error Fallback)',
             submittedAt: new Date().toISOString()
         };

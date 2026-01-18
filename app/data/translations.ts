@@ -13,6 +13,36 @@ export const translations = {
             readMore: 'اقرأ المزيد',
             copyright: 'جميع الحقوق محفوظة',
             refundPrivacy: 'سياسة الاسترداد والخصوصية',
+            inviteFriend: 'دعوة صديق',
+        },
+        invite: {
+            title: 'ادعُ أصدقاءك واكسب',
+            subtitle: 'شارك تجربتك مع أصدقائك واحصلوا على مكافآت مميزة',
+            yourCode: 'كود الخصم الخاص بك',
+            codeDescription: 'شارك هذا الكود مع أصدقائك ليحصلوا على خصم 10% وأحصل أنت على حصة مجانية!',
+            copyButton: 'نسخ الكود',
+            copied: 'تم النسخ!',
+            shareTitle: 'شارك عبر',
+            steps: {
+                title: 'كيف يعمل البرنامج؟',
+                s1: { title: 'انسخ الكود', desc: 'انسخ كود الدعوة الخاص بك الموجود في الأسفل.' },
+                s2: { title: 'شارك مع صديق', desc: 'أرسل الكود لأصدقائك الذين يبحثون عن تعلم لغة جديدة.' },
+                s3: { title: 'اكسبوا معاً', desc: 'يحصل صديقك على خصم 10% وتحصل أنت على حصة إضافية مجانية عند اشتراكه.' }
+            }
+        },
+        reward: {
+            congratulations: "مبروك!",
+            successMessage: "صديقك انضم بنجاح",
+            youEarned: "أنت كسبت",
+            walletBalance: "رصيد المحفظة",
+            useBalance: "استخدم الرصيد للكورسات",
+            payOnly: "ادفع فقط",
+            withdraw: "سحب الأرباح",
+            availableAfter: "متاح بعد حضور أول محاضرة أو عدم طلب استرداد (Refund)",
+            dontStop: "ماتوقفش هنا!",
+            inviteOneMore: "ادعُ صديق كمان واكسب",
+            another: "كمان",
+            egp: "ج.م"
         },
         hero: {
             startJourney: "ابدأ رحلتك في التعلم اليوم",
@@ -197,7 +227,9 @@ export const translations = {
                 tiktok: 'تيك توك',
                 google: 'بحث جوجل',
                 other: 'أخرى',
-            }
+            },
+            friendName: 'اسم صديقك',
+            friendPromo: 'البرومو كود الخاص بزميلك',
         },
         comparison: {
             badge: "مقارنة شاملة",
@@ -235,6 +267,36 @@ export const translations = {
             readMore: 'Read More',
             copyright: 'All rights reserved',
             refundPrivacy: 'Refund & Privacy Policy',
+            inviteFriend: 'Refer a Friend',
+        },
+        invite: {
+            title: 'Invite Friends & Earn',
+            subtitle: 'Share your experience with friends and get rewarded',
+            yourCode: 'Your Promo Code',
+            codeDescription: 'Share this code with your friends to give them 10% off and get a free session for yourself!',
+            copyButton: 'Copy Code',
+            copied: 'Copied!',
+            shareTitle: 'Share via',
+            steps: {
+                title: 'How it works?',
+                s1: { title: 'Copy Code', desc: 'Copy your unique invitation code below.' },
+                s2: { title: 'Share with a Friend', desc: 'Send the code to friends looking to learn a new language.' },
+                s3: { title: 'Win Together', desc: 'Your friend gets 10% off, and you get a free session when they subscribe.' }
+            }
+        },
+        reward: {
+            congratulations: "Congratulations!",
+            successMessage: "Your friend has joined successfully",
+            youEarned: "YOU EARNED",
+            walletBalance: "Wallet Balance",
+            useBalance: "Use balance for courses",
+            payOnly: "Pay only",
+            withdraw: "Withdraw earnings",
+            availableAfter: "Available after attending first session OR not requesting Refund",
+            dontStop: "Don't stop now!",
+            inviteOneMore: "Invite one more friend and earn",
+            another: "Another",
+            egp: "EGP"
         },
         hero: {
             startJourney: "Start today",
@@ -419,7 +481,9 @@ export const translations = {
                 tiktok: 'TikTok',
                 google: 'Google Search',
                 other: 'Other',
-            }
+            },
+            friendName: "Friend's Name",
+            friendPromo: "Friend's Promo Code",
         },
         comparison: {
             badge: "Comprehensive Comparison",
@@ -457,6 +521,36 @@ export const translations = {
             readMore: 'Mehr lesen',
             copyright: 'Alle Rechte vorbehalten',
             refundPrivacy: 'Rückerstattungs- und Datenschutzrichtlinie',
+            inviteFriend: 'Freunde einladen',
+        },
+        invite: {
+            title: 'Freunde einladen & Verdienen',
+            subtitle: 'Teilen Sie Ihre Erfahrung und erhalten Sie Belohnungen',
+            yourCode: 'Ihr Gutscheincode',
+            codeDescription: 'Teilen Sie diesen Code, damit Ihre Freunde 10% Rabatt erhalten und Sie eine kostenlose Stunde bekommen!',
+            copyButton: 'Code kopieren',
+            copied: 'Kopiert!',
+            shareTitle: 'Teilen via',
+            steps: {
+                title: 'Wie funktioniert es?',
+                s1: { title: 'Code kopieren', desc: 'Kopieren Sie Ihren einzigartigen Einladungscode unten.' },
+                s2: { title: 'Teilen', desc: 'Senden Sie den Code an Freunde, die eine Sprache lernen möchten.' },
+                s3: { title: 'Zusammen gewinnen', desc: 'Ihr Freund erhält 10% Rabatt und Sie erhalten eine kostenlose Stunde bei Anmeldung.' }
+            }
+        },
+        reward: {
+            congratulations: "Herzlichen Glückwunsch!",
+            successMessage: "Dein Freund ist erfolgreich beigetreten",
+            youEarned: "DU HAST VERDIENT",
+            walletBalance: "Guthaben",
+            useBalance: "Guthaben für Kurse nutzen",
+            payOnly: "Zahle nur",
+            withdraw: "Gewinne abheben",
+            availableAfter: "Verfügbar nach der ersten Sitzung ODER ohne Rückerstattungsanfrage",
+            dontStop: "Hör nicht auf!",
+            inviteOneMore: "Lade noch einen Freund ein und verdiene",
+            another: "Weitere",
+            egp: "EGP"
         },
         hero: {
             startJourney: "Starten Sie heute",
@@ -641,7 +735,9 @@ export const translations = {
                 tiktok: 'TikTok',
                 google: 'Google Suche',
                 other: 'Andere',
-            }
+            },
+            friendName: "Name des Freundes",
+            friendPromo: "Freunde-Promocode",
         },
         comparison: {
             badge: "Umfassender Vergleich",
