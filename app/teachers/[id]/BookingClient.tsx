@@ -41,6 +41,7 @@ const VideoPlayer = ({ url }: { url: string }) => {
                     onClick={() => setIsPlaying(true)}
                     className="absolute inset-0 w-full h-full flex items-center justify-center group"
                     aria-label="Play Video"
+                    suppressHydrationWarning
                 >
                     <Image
                         src={thumbnailUrl}
@@ -472,6 +473,7 @@ export default function BookingClient({ teacher }: { teacher: any }) {
                                         value={formData.timeline}
                                         onChange={(e) => setFormData({ ...formData, timeline: e.target.value })}
                                         className="w-full bg-black/20 border border-white/10 rounded-xl py-3 px-4 text-white font-bold focus:outline-none focus:border-gold/50 focus:ring-1 focus:ring-gold/50 appearance-none cursor-pointer"
+                                        suppressHydrationWarning
                                     >
                                         <option value="" disabled className="bg-gray-900">{t.booking.timelinePlaceholder}</option>
                                         <option value="weeks" className="bg-gray-900">{t.booking.timelines.weeks}</option>
@@ -499,6 +501,7 @@ export default function BookingClient({ teacher }: { teacher: any }) {
                                                         setFormData({ ...formData, days });
                                                     }}
                                                     className={`px-3 py-1.5 rounded-lg text-sm border transition-all ${formData.days.includes(dayKey) ? 'bg-gold text-midnight border-gold font-extrabold' : 'bg-transparent border-white/20 text-gray-400 hover:border-white/40 font-bold'}`}
+                                                    suppressHydrationWarning
                                                 >
                                                     {t.booking.days[dayKey as keyof typeof t.booking.days]}
                                                 </button>
@@ -519,6 +522,7 @@ export default function BookingClient({ teacher }: { teacher: any }) {
                                                         setFormData({ ...formData, times });
                                                     }}
                                                     className={`flex-1 py-2 rounded-lg text-sm border transition-all ${formData.times.includes(timeKey) ? 'bg-gold text-midnight border-gold font-extrabold' : 'bg-transparent border-white/20 text-gray-400 hover:border-white/40 font-bold'}`}
+                                                    suppressHydrationWarning
                                                 >
                                                     {t.booking.times[timeKey as keyof typeof t.booking.times]}
                                                 </button>
@@ -534,6 +538,7 @@ export default function BookingClient({ teacher }: { teacher: any }) {
                                         value={formData.source}
                                         onChange={(e) => setFormData({ ...formData, source: e.target.value })}
                                         className="w-full bg-black/20 border border-white/10 rounded-xl py-3 px-4 text-white font-bold focus:outline-none focus:border-gold/50 focus:ring-1 focus:ring-gold/50 appearance-none cursor-pointer"
+                                        suppressHydrationWarning
                                     >
                                         <option value="" disabled className="bg-gray-900">{t.booking.sourcePlaceholder}</option>
                                         <option value="friend" className="bg-gray-900">{t.booking.sources.friend}</option>
@@ -614,6 +619,7 @@ export default function BookingClient({ teacher }: { teacher: any }) {
                                 <button
                                     type="submit"
                                     className="w-full py-4 bg-gold hover:bg-gold-shiny text-midnight font-extrabold rounded-xl transition-colors shadow-lg shadow-gold/10 flex items-center justify-center gap-2 mt-8 group"
+                                    suppressHydrationWarning
                                 >
                                     <span>{t.booking.confirm}</span>
                                     <Calendar className="w-5 h-5 group-hover:scale-110 transition-transform" />

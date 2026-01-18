@@ -27,35 +27,39 @@ export async function POST(request: Request) {
         // Expected format: DE1-{ID} or DE1-{ID}-{RANDOM}
         // We really only care about the ID part which should be after DE1-
         // Simple regex or split
+        // Expected format: DE1-{ID}
         if (!code.startsWith('DE1-')) {
             return NextResponse.json({ valid: false, message: 'Invalid code prefix' }, { status: 400 });
         }
 
-        const parts = code.split('-');
-        // parts[0] = DE1
-        // parts[1] = ID
-        const idString = parts[1];
-        const id = parseInt(idString);
-
-        if (isNaN(id)) {
-            return NextResponse.json({ valid: false, message: 'Invalid ID in code' }, { status: 400 });
-        }
+        // Extract ID: Everything after "DE1-"
+        const extractedId = code.substring(4);
+        // This could be a number string "1767..." or a string with hyphens "1767...-1234"
 
         let exists = false;
 
         // Check in Development (JSON)
         if (process.env.NODE_ENV === 'development') {
             const bookings = getBookingsFromJSON();
-            // JSON IDs are usually numbers (Date.now()) or simple Ints
-            // Check if any booking has that ID
-            exists = bookings.some((b: any) => b.id === id || b.id == idString);
+            // Check if any booking has that ID (as string or number)
+            exists = bookings.some((b: any) =>
+                String(b.id) === extractedId ||
+                b.id == extractedId
+            );
         } else {
             // Check in Production (Prisma)
-            const prisma = (await import('@/lib/prisma')).default;
-            const booking = await prisma.booking.findUnique({
-                where: { id: id }
-            });
-            exists = !!booking;
+            // Prisma ID is Int. strict check.
+            // If extractedId is not a valid integer, it won't match a Prisma Int ID anyway.
+            // But we should try to parse it if looks like Int
+            const idAsInt = parseInt(extractedId);
+
+            if (!isNaN(idAsInt)) {
+                const prisma = (await import('@/lib/prisma')).default;
+                const booking = await prisma.booking.findUnique({
+                    where: { id: idAsInt }
+                });
+                exists = !!booking;
+            }
         }
 
         if (exists) {

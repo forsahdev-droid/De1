@@ -835,9 +835,34 @@ https://de1-academy.vercel.app/teachers`;
                                         </div>
                                     )}
                                     {selectedBooking.source && (
-                                        <div className="flex justify-between">
-                                            <span className="text-gray-400">المصدر:</span>
-                                            <span className="text-white font-medium">{selectedBooking.source}</span>
+                                        <div className="flex flex-col gap-2 pt-2">
+                                            <div className="flex justify-between items-center">
+                                                <span className="text-gray-400">المصدر:</span>
+                                                {selectedBooking.source.toString().toLowerCase().includes('friend') ? (
+                                                    <span className="text-gold font-bold">ترشيح من صديق</span>
+                                                ) : (
+                                                    <span className="text-white font-medium">{selectedBooking.source}</span>
+                                                )}
+                                            </div>
+
+                                            {selectedBooking.source.toString().toLowerCase().includes('friend') && selectedBooking.source.includes('Promo') && (
+                                                <div className="bg-black/40 rounded-lg p-3 space-y-2 text-sm border border-white/5 mt-1">
+                                                    <div className="flex justify-between items-center bg-white/5 p-2 rounded border border-white/5">
+                                                        <span className="text-gray-400">كود الخصم:</span>
+                                                        <span dir="ltr" className="font-mono text-gold font-bold">
+                                                            {selectedBooking.source.match(/Promo:\s*(.+?)(?:\s-\sName:|\))/)?.[1]?.trim()}
+                                                        </span>
+                                                    </div>
+                                                    {selectedBooking.source.includes('Name:') && (
+                                                        <div className="flex justify-between items-center px-2">
+                                                            <span className="text-gray-400">اسم الصديق:</span>
+                                                            <span className="text-white font-bold">
+                                                                {selectedBooking.source.match(/Name:\s*([^\)]+)/)?.[1]?.trim()}
+                                                            </span>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            )}
                                         </div>
                                     )}
                                 </div>
