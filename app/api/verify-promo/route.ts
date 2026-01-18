@@ -47,19 +47,13 @@ export async function POST(request: Request) {
                 b.id == extractedId
             );
         } else {
-            // Check in Production (Prisma)
-            // Prisma ID is Int. strict check.
-            // If extractedId is not a valid integer, it won't match a Prisma Int ID anyway.
-            // But we should try to parse it if looks like Int
-            const idAsInt = parseInt(extractedId);
-
-            if (!isNaN(idAsInt)) {
-                const prisma = (await import('@/lib/prisma')).default;
-                const booking = await prisma.booking.findUnique({
-                    where: { id: idAsInt }
-                });
-                exists = !!booking;
-            }
+            // Check in Production (Prisma with MongoDB)
+            // MongoDB uses ObjectId strings, so we check directly
+            const prisma = (await import('@/lib/prisma')).default;
+            const booking = await prisma.booking.findUnique({
+                where: { id: extractedId }
+            });
+            exists = !!booking;
         }
 
         if (exists) {

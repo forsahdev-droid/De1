@@ -18,15 +18,18 @@ export default function InvitePage() {
     const audioContextRef = React.useRef<AudioContext | null>(null);
     const soundPlayedRef = React.useRef(false);
 
-    // "Fintech Wallet Success" Sound (Soft Major Chord Chime)
-    const playCoinSound = () => {
-        if (soundPlayedRef.current) return;
-
+    // "Fintech Success" Sound
+    const playCoinSound = async () => {
         try {
             if (!audioContextRef.current) {
                 audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
             }
             const ctx = audioContextRef.current;
+
+            // Ensure context is running (fixes Autoplay Policy issues on Vercel/Prod)
+            if (ctx.state === 'suspended') {
+                await ctx.resume();
+            }
 
             const playSoftChime = (time: number, freq: number) => {
                 const osc = ctx.createOscillator();
@@ -35,33 +38,48 @@ export default function InvitePage() {
                 osc.connect(gain);
                 gain.connect(ctx.destination);
 
-                // Sine wave for soft, pleasing tone (like a digital bell)
                 osc.type = 'sine';
                 osc.frequency.setValueAtTime(freq, time);
 
-                // Soft attack and smooth long decay
                 gain.gain.setValueAtTime(0, time);
-                gain.gain.linearRampToValueAtTime(0.2, time + 0.02); // Soft attack
-                gain.gain.exponentialRampToValueAtTime(0.001, time + 0.8); // Long pleasing tail
+                gain.gain.linearRampToValueAtTime(0.2, time + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.001, time + 0.8);
 
                 osc.start(time);
                 osc.stop(time + 1.0);
             };
 
             const now = ctx.currentTime;
-
-            // Ascending Major Chord (C major variation) - Classic "Success" pattern
-            // C5, E5, G5, C6 (High sparkle)
             playSoftChime(now, 523.25);       // Do
             playSoftChime(now + 0.06, 659.25); // Mi
             playSoftChime(now + 0.12, 783.99); // Sol
-            playSoftChime(now + 0.18, 1046.50); // High Do (Sparkle)
+            playSoftChime(now + 0.18, 1046.50); // High Do
 
             soundPlayedRef.current = true;
         } catch (e) {
             console.error("Audio play failed", e);
         }
     };
+
+    // Unlock Audio Context on first interaction
+    useEffect(() => {
+        const unlockAudio = () => {
+            if (audioContextRef.current && audioContextRef.current.state === 'suspended') {
+                audioContextRef.current.resume();
+            }
+            window.removeEventListener('click', unlockAudio);
+            window.removeEventListener('touchstart', unlockAudio);
+            window.removeEventListener('keydown', unlockAudio);
+        };
+        window.addEventListener('click', unlockAudio);
+        window.addEventListener('touchstart', unlockAudio);
+        window.addEventListener('keydown', unlockAudio);
+        return () => {
+            window.removeEventListener('click', unlockAudio);
+            window.removeEventListener('touchstart', unlockAudio);
+            window.removeEventListener('keydown', unlockAudio);
+        };
+    }, []);
 
     // Simulate immediate balance update and fetch/generate referral code
     useEffect(() => {

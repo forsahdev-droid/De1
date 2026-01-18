@@ -3,14 +3,14 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "mongodb"
   url      = env("DATABASE_URL")
 }
 
 model Booking {
-  id          Int      @id @default(autoincrement())
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
   name        String
-  phone       String
+  phone       String   @unique
   teacherId   String
   teacherName String
   goal        String
@@ -24,8 +24,8 @@ model Booking {
 }
 
 model Teacher {
-  id        String   @id
-  data      String   // Store the whole JSON blob for now to be safe and fast? Or specific fields?
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  data      String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
